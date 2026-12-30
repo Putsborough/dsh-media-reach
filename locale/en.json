@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Media Reach",
-    "description": "Adds Settings → Media accounts for read-only sign-in and the global /find command. /find prepares a signed-in Xiaohongshu page (or a Web guide) and hands the user's natural-language request to the current conversation model, which operates the page through the generic background media_reach_page tool (CDP snapshot, click, type, scroll, navigate, optional screenshot) or its general web tools. No fixed channel task functions; no foreground computer-use. Cookies stay in the dedicated browser profile; no posting, passwords or other accounts."
+    "description": "Adds Settings → Media accounts for read-only sign-in and the global /find command. /find prepares a signed-in Xiaohongshu, Bilibili or Weibo page (or a Web guide) and hands the user's natural-language request to the current conversation model, which operates the page through the generic background media_reach_page tool (CDP snapshot, click, type, scroll, navigate, optional screenshot) or its general web tools. No fixed channel task functions; no foreground computer-use. Cookies stay in the dedicated browser profile; no posting, passwords or other accounts."
   }
 }

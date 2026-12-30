@@ -15,13 +15,17 @@ window.__ModuleLoader__.load({
       'nav.label': 'Media accounts',
       'page.title': 'Media accounts',
       'page.subtitle': 'Sign in on this computer, then use /find to hand a channel task to the current conversation model.',
-      'page.usageHint': 'Use in a conversation: /find xiaohongshu <natural-language request> or /find web <request> — for example /find xiaohongshu 帮我查查最近尼康Z8的价格',
+      'page.usageHint': 'Use in a conversation: /find <channel> <natural-language request> — for example /find xiaohongshu 帮我查查最近尼康Z8的价格. Channels: xiaohongshu / bilibili / weibo / web.',
       'page.loading': 'Loading accounts…',
       'page.loadFailed': 'Could not load accounts.',
       'page.noAccounts': 'No media accounts are registered.',
       'page.retry': 'Retry',
       'account.xiaohongshu.name': 'Xiaohongshu',
       'account.xiaohongshu.description': 'A signed-in Xiaohongshu page that /find hands to the current model. The model operates it through the generic background page tool.',
+      'account.bilibili.name': 'Bilibili',
+      'account.bilibili.description': 'A signed-in Bilibili page that /find hands to the current model. The model operates it through the generic background page tool.',
+      'account.weibo.name': 'Weibo',
+      'account.weibo.description': 'A signed-in Weibo page that /find hands to the current model. The model operates it through the generic background page tool.',
       'account.web.name': 'Web',
       'account.web.description': 'No account required. /find gives the model the Web guide; it uses the conversation’s general web tools.',
       'status.loggedIn': 'Signed in',
@@ -75,13 +79,17 @@ window.__ModuleLoader__.load({
       'nav.label': '媒体账号',
       'page.title': '媒体账号管理',
       'page.subtitle': '在本机登录媒体账号，然后在对话中用 /find 把渠道任务交给当前模型。',
-      'page.usageHint': '在对话里使用：/find 小红书 <自然语言请求> 或 /find web <请求>——例如 /find 小红书 帮我查查最近尼康Z8的价格',
+      'page.usageHint': '在对话里使用：/find <渠道名> <自然语言请求>——例如 /find 小红书 帮我查查最近尼康Z8的价格。渠道：小红书 / 哔哩哔哩 / 微博 / web',
       'page.loading': '正在加载账号…',
       'page.loadFailed': '媒体账号加载失败。',
       'page.noAccounts': '当前没有注册的媒体账号。',
       'page.retry': '重试',
       'account.xiaohongshu.name': '小红书',
       'account.xiaohongshu.description': '由 /find 交给当前模型操作的已登录小红书页面。模型通过通用后台页面工具操作。',
+      'account.bilibili.name': '哔哩哔哩',
+      'account.bilibili.description': '由 /find 交给当前模型操作的已登录哔哩哔哩页面。模型通过通用后台页面工具操作。',
+      'account.weibo.name': '微博',
+      'account.weibo.description': '由 /find 交给当前模型操作的已登录微博页面。模型通过通用后台页面工具操作。',
       'account.web.name': '网页',
       'account.web.description': '无需账号。/find 把 Web 指南交给模型，模型使用当前对话的通用网页工具。',
       'status.loggedIn': '已登录',
@@ -227,6 +235,26 @@ window.__ModuleLoader__.load({
       return h('svg', { viewBox: '0 0 24 24', width: 22, height: 22, fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true },
         h('circle', { cx: 12, cy: 12, r: 8.3 }),
         h('path', { d: 'M3.8 12h16.4M12 3.7c2.4 2.3 3.6 5.1 3.6 8.3s-1.2 6-3.6 8.3c-2.4-2.3-3.6-5.1-3.6-8.3S9.6 6 12 3.7Z' }))
+    }
+
+    function BilibiliGlyph() {
+      return h('svg', { viewBox: '0 0 24 24', width: 22, height: 22, fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true },
+        h('rect', { x: 4, y: 7.5, width: 16, height: 10.5, rx: 2.2 }),
+        h('path', { d: 'M7.5 4.5 10 7.5M16.5 4.5 14 7.5M9 14.5h6M8 18v1.6M16 18v1.6' }))
+    }
+
+    function WeiboGlyph() {
+      return h('svg', { viewBox: '0 0 24 24', width: 22, height: 22, fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true },
+        h('path', { d: 'M4 11.4c0-3.3 3.6-5.9 8-5.9s8 2.6 8 5.9c0 2.8-2.5 5-6.2 5.7L12 20l-1.8-2.4C6.4 17 4 14.9 4 11.4Z' }),
+        h('circle', { cx: 11.5, cy: 11.4, r: 2.1 }),
+        h('path', { d: 'M16.3 5.1c2.1.4 3.8 1.7 4.6 3.5M16.6 7.7c1 .2 1.8.8 2.2 1.7' }))
+    }
+
+    function AccountGlyph(account) {
+      if (account.id === 'xiaohongshu') return h(XhsGlyph)
+      if (account.id === 'bilibili') return h(BilibiliGlyph)
+      if (account.id === 'weibo') return h(WeiboGlyph)
+      return h(WebGlyph)
     }
 
     function describeStatus(account, t) {
@@ -478,7 +506,7 @@ window.__ModuleLoader__.load({
           if (account.id === 'web' && account.status === 'unavailable') metaBits.push(h('span', { key: 'web-help' }, t('help.webUnavailable')))
 
           return h('article', { key: account.id, className: 'dsh-mr-card', role: 'listitem' },
-            h('div', { className: 'dsh-mr-glyph' }, account.id === 'xiaohongshu' ? h(XhsGlyph) : h(WebGlyph)),
+            h('div', { className: 'dsh-mr-glyph' }, h(AccountGlyph, { account })),
             h('div', { className: 'dsh-mr-body' },
               h('div', { className: 'dsh-mr-name-row' },
                 h('h3', { className: 'dsh-mr-name' }, name),

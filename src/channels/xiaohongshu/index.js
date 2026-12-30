@@ -4,7 +4,8 @@
  * `/find 小红书 <natural-language command>` does not map the command to a
  * fixed list of task-specific functions. Instead the host opens the signed-in
  * page in the dedicated visible browser and hands the actual page to the
- * current conversation model, which drives it with computer-use tools
+ * current conversation model, which drives it with the generic background
+ * `media_reach_page` tool
  * (screenshots, clicks, typing, scrolling): search, open notes, read bodies and
  * comments, then answer. This module's job is the account, login/logout and
  * page preparation (`prepareForFind`), plus the channel guide below.
@@ -14,8 +15,8 @@
  *      code; we only inspect the page's hydrated login state, never passwords.
  *   2. On `/find`, open the explore page, verify the login state, mark the tab
  *      title and hand the page coordinates to the current model.
- *   3. The model searches and reads notes/comments on the page with
- *      computer-use tools; no fixed task-specific channel function is exposed.
+ *   3. The model searches and reads notes/comments on the page with the
+ *      generic background page tool; no fixed task-specific channel function is exposed.
  *
  * A future account channel can copy this shape: describe/login/logout plus
  * prepareForFind + a natural-language findGuide.
@@ -134,7 +135,12 @@ export function createXiaohongshuChannel({ browser, store, config, log }) {
     return browser.exclusive(async () => {
       if (!(await browser.isRunning())) return view()
       try {
-        const status = await readStatusInPage({ navigateIfNeeded: true })
+        // The dedicated browser page is shared by all account channels. Only
+        // inspect it while it is actually on Xiaohongshu, so polling after a
+        // Bilibili/Weibo login click cannot navigate that login page away.
+        const here = await browser.evaluate('location.href').catch(() => '')
+        if (!String(here || '').includes('xiaohongshu.com')) return view()
+        const status = await readStatusInPage({ navigateIfNeeded: false })
         await rememberStatus(status)
         browser.touch()
         return view()

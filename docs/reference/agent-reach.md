@@ -112,14 +112,14 @@ Key upstream references:
 - No background OpenCLI Bridge daemon / browser extension.
 - No "copy cookies from the user's everyday Chrome" flow. Only the dedicated
   browser is used; the user signs in there once.
-- Xiaohongshu currently hands the signed-in page to the model for background
-  `media_reach_page` CDP operation (search, notes, bodies, comments). The earlier
-  fixed following/read tool helpers were removed after feedback; more site
-  actions are not plugin functions to add but things the model can do on the
-  page when its tools allow.
+- Xiaohongshu, Bilibili and Weibo hand their signed-in pages to the model for
+  background `media_reach_page` CDP operation (search, results, text and
+  comments). The earlier fixed following/read tool helpers were removed after
+  feedback; more site actions are not plugin functions to add but things the
+  model can do on the page when its tools allow.
 - We do not install Python/uv tools; this is a DSH-native Node plugin.
 - Agent-Reach's broad platform list (14 channels) is the long-term direction;
-  this repository deliberately starts with Xiaohongshu and Web.
+  this repository currently includes Xiaohongshu, Bilibili, Weibo and Web.
 
 ## License/attribution
 

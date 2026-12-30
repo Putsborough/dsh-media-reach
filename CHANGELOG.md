@@ -5,6 +5,21 @@ All notable changes to this project are documented here. This project follows
 
 ## [Unreleased]
 
+### Added — Bilibili and Weibo account channels
+
+- Added `bilibili` (`bilibili`, `bili`, `哔哩哔哩`, `哔哩`, `b站`) and `weibo` (`weibo`, `微博`,
+  `新浪微博`) account channels with visible sign-in, safe account metadata, site-scoped logout,
+  `prepareForFind`, and model-facing `findGuide` text. Both feed the existing generic
+  `media_reach_page` tool; there are no channel-specific task tools.
+- Bilibili login state is read from the site's own `/x/web-interface/nav` endpoint called from the
+  loaded page; `/find 哔哩哔哩 …` prepares `https://www.bilibili.com/`.
+- Weibo uses its mobile web (`https://m.weibo.cn/`) and `/api/config` login flag; `/find 微博 …`
+  prepares the signed-in mobile home. Logout clears only Weibo/Sina SSO cookies and origins.
+- Settings `live` polling is now site-scoped for every account channel, so the shared dedicated page
+  cannot be navigated away by polling after a different channel's login click.
+- Added shared account utilities (JSON-safe account view, cookie-domain matching, site-scoped logout
+  cleanup) and channel tests; the deterministic suite is now **53** tests.
+
 ### Changed — model-driven page handoff (replaces the fixed-tool attempt)
 
 - `/find <channel> <natural-language command>` resolves only the channel alias. The current
@@ -29,7 +44,7 @@ All notable changes to this project are documented here. This project follows
 - Config was reduced to what the new design uses: browser settings, `timezone` (shown to the
   model), `xiaohongshu.pageTimeoutMs` / `pageSettleMs`, and `debug`. Removed capability refresh,
   collector and image-attachment limits.
-- Tests: 47 passing — page preparation (fake browser), `NEED_LOGIN`, non-user notice context
+- Tests: 53 passing — page preparation (fake browser), `NEED_LOGIN`, non-user notice context
   source, guide content, one generic page tool registration, and background snapshot/click/type/
   screenshot behavior with a fake browser.
 

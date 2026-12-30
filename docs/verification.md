@@ -6,7 +6,7 @@ model-driven `/find` answer was produced or that a test completed the user's log
 ## Automated checks
 
 ```text
-node --test 'tests/*.test.mjs'     → 47 tests, 47 pass, 0 fail
+node --test 'tests/*.test.mjs'     → 53 tests, 53 pass, 0 fail
 node scripts/check-package.mjs    → package check passed
 node --check <active js files>    → syntax OK
 ```
@@ -20,6 +20,9 @@ Coverage includes:
   rules; no fixed per-task channel tool names;
 - Xiaohongshu `prepareForFind` with a fake browser: visible start, explore-page navigation, hydrated
   login check, tab-title marker, `NEED_LOGIN` / `XHS_RISK_BLOCKED` paths;
+- Bilibili and Weibo `prepareForFind` with a fake browser: visible start, channel-page navigation,
+  site-specific login signal (`/x/web-interface/nav`; mobile `/api/config`), tab-title markers and
+  `NEED_LOGIN`; live polling leaves a page on another channel alone for the shared browser;
 - `media_reach_page` with a fake browser/page: snapshot text and numbered refs; click via CDP mouse
   events; type via click + `Input.insertText` + Enter key events; scroll/navigate; screenshot
   capture + DSH attachment image block; `STALE_REF`/`NO_PAGE` errors;
@@ -71,10 +74,10 @@ was booted with a debug config patch on a loopback port. Its stdout was:
 dsh web: http://127.0.0.1:63507/?...
 ```
 
-No plugin errors in stderr. In earlier isolated runs the authenticated
-`GET /api/dsh-media-reach/accounts` returned both account views (`xiaohongshu` logged_out, `web`
-ready) and `browser.running: false` when no browser was open; that API path was unchanged by the
-tool addition.
+No plugin errors in stderr. In earlier isolated runs (before Bilibili/Weibo were added) the
+authenticated `GET /api/dsh-media-reach/accounts` returned both then-existing views (`xiaohongshu`
+logged_out, `web` ready) and `browser.running: false` when no browser was open. The host integration
+test now asserts all four views: `xiaohongshu` / `bilibili` / `weibo` logged_out and `web` ready.
 
 ## User-observed login in the desktop host
 
@@ -109,4 +112,11 @@ DSH restart to load.
 - The actual UI rendering of the new non-user `notice` context row in a live session
   (classification was verified from DSH's Chat projection source and message-source tests; the
   earlier giant `source.kind:'user'` message was the reported bug).
+- A live signed-in login on Bilibili or Weibo. Using the actual channel modules, a fresh throwaway
+  dedicated profile returned `logged_out` from Bilibili's `/x/web-interface/nav` (`code: -101,
+  isLogin: false`) and Weibo's mobile `/api/config` (`login: false`). Calling Weibo `live()` while
+  the shared page was on Bilibili did not navigate; both `prepareForFind` paths threw `NEED_LOGIN`;
+  `login()` opened `passport.bilibili.com/login` and `passport.weibo.com/sso/signin`. The channel
+  tests use fixtures for the logged-in branch; the user still needs to sign in from Settings on
+  the real dedicated profile to verify the logged-in state end to end.
 - Light theme, narrow viewport, screen-reader output and full keyboard-only traversal.

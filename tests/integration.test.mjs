@@ -99,6 +99,8 @@ test('plugin apply registers API, /find handoff and one generic background page 
     assert.equal(payload.ok, true)
     assert.deepEqual(payload.accounts.map(account => [account.id, account.status]), [
       ['xiaohongshu', 'logged_out'],
+      ['bilibili', 'logged_out'],
+      ['weibo', 'logged_out'],
       ['web', 'ready'],
     ])
     assert.equal(payload.browser.running, false)

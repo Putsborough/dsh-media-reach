@@ -6,11 +6,11 @@
  *   - the global `/find` slash command
  *   - a dedicated Chrome/Edge browser manager for logged-in media accounts
  *
- * The current channels are Xiaohongshu (a signed-in page the model drives with
- * computer-use tools) and Web (the model's general web tools). The `/find`
- * command routes by channel alias and gives the current model the prepared page
- * and a guide. No task-specific channel functions are registered as model
- * tools.
+ * The account channels are Xiaohongshu, Bilibili and Weibo (signed-in pages the
+ * model drives with the generic background `media_reach_page` tool), plus Web
+ * (the model's general web tools). The `/find` command routes by channel alias
+ * and gives the current model the prepared page and a guide. No task-specific
+ * channel functions are registered as model tools.
  */
 import { requireDshPackage } from './dsh-packages.js'
 import { normalizeConfig } from './config.js'
@@ -19,6 +19,8 @@ import { createPaths, runtimeRoot } from './paths.js'
 import { AccountStore } from './state.js'
 import { BrowserManager } from './browser/manager.js'
 import { createXiaohongshuChannel } from './channels/xiaohongshu/index.js'
+import { createBilibiliChannel } from './channels/bilibili/index.js'
+import { createWeiboChannel } from './channels/weibo/index.js'
 import { createWebChannel } from './channels/web/index.js'
 import { createHttpHandler, HTTP_PREFIX } from './http/routes.js'
 import { createFindCommand } from './find/run.js'
@@ -43,9 +45,9 @@ function createConfigSchema(z) {
     idleMinutes: number(10, 'Close the dedicated browser after this many idle minutes (0 disables)'),
     timezone: z.string().default('').description('IANA timezone shown to the model for relative dates (e.g. Asia/Shanghai)'),
     xiaohongshu: z.object({
-      pageTimeoutMs: number(45000, 'Navigation timeout for the dedicated Xiaohongshu page'),
-      pageSettleMs: number(2500, 'Extra wait after the explore page loads before checking login state'),
-    }).description('Xiaohongshu page preparation'),
+      pageTimeoutMs: number(45000, 'Shared navigation timeout for account-channel pages (Xiaohongshu, Bilibili, Weibo; legacy xiaohongshu key name)'),
+      pageSettleMs: number(2500, 'Shared extra wait after account-channel pages load before checking login state'),
+    }).description('Shared account-channel page preparation'),
     debug: z.boolean().default(false).description('Verbose host logging'),
   }).description('Media Reach plugin configuration')
 }
@@ -70,6 +72,8 @@ export function apply(ctx, rawConfig = {}) {
   const browser = new BrowserManager({ config, paths, log })
   const channels = []
   channels.push(createXiaohongshuChannel({ browser, store, config, log }))
+  channels.push(createBilibiliChannel({ browser, store, config, log }))
+  channels.push(createWeiboChannel({ browser, store, config, log }))
   channels.push(createWebChannel({ getWeb: () => ctx.get?.('web'), config, log }))
 
   // Warm the store early; failures are logged but never block plugin activation.

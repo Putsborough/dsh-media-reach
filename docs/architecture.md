@@ -5,8 +5,8 @@ half. It manages read-only media accounts and provides `/find <channel>
 <natural-language command>`.
 
 `/find` is **not** a dispatcher over fixed channel task functions. It prepares
-the channel (for Xiaohongshu: the signed-in page in the dedicated browser) and
-hands the user's wording to the current conversation model. The model interprets
+the channel (for account channels: the signed-in page in the dedicated browser)
+and hands the user's wording to the current conversation model. The model interprets
 the command and operates the actual page through one **generic background page
 tool**, `media_reach_page`, implemented over Chrome DevTools Protocol (CDP).
 No computer-use tools, foreground focus or OS mouse/keyboard are required for
@@ -23,9 +23,10 @@ DSH Settings ──(same-origin JSON)──┐
   /find <channel> <command> ──► src/find/run.js
         in a conversation          │  only alias parsing
                                    ├── channel.prepareForFind()
-                                   │      Xiaohongshu: visible dedicated
-                                   │      Chrome, hydrated login check,
-                                   │      explore page, "DSH Media" title
+                                   │      Xiaohongshu / Bilibili / Weibo:
+                                   │      visible dedicated Chrome, site-specific
+                                   │      login check, prepared page, "DSH Media"
+                                   │      title marker
                                    │      Web: no page
                                    │
                                    ├── src/find/handoff.js: command + account
@@ -54,7 +55,10 @@ DSH Settings ──(same-origin JSON)──┐
 | `src/state.js` | Tiny `state.json` ledger: logged-in flag, public user id/nickname, last check time, last error code. Never stores cookies. |
 | `src/browser/manager.js` | Owns one dedicated Chrome/Edge process and profile, serializes page work, enforces idle timeout, adopts/stops only a browser it recorded. |
 | `src/browser/cdp.js` | Dependency-free CDP WebSocket client (Node 22+ `WebSocket`/`fetch`). |
+| `src/channels/account-utils.js` | Shared JSON-safe account view, abort check, cookie-domain matcher and site-scoped logout cleanup. |
 | `src/channels/xiaohongshu/index.js` | Account login/status/logout, `prepareForFind()` and `findGuide`. XHS status/page scripts live beside it. |
+| `src/channels/bilibili/index.js` | Bilibili login/status/logout, `prepareForFind()` and `findGuide`. Status uses Bilibili's own navigation endpoint from the loaded page. |
+| `src/channels/weibo/index.js` | Weibo mobile login/status/logout, `prepareForFind()` and `findGuide`. Status uses `m.weibo.cn/api/config`. |
 | `src/channels/web/index.js` | Web channel description and `findGuide`; no prepared page and no fixed web tool registered by the plugin. |
 | `src/find/parse.js` | Splits `/find` into channel alias + untouched natural-language command. No intent classification. |
 | `src/find/handoff.js` | Builds the injected context: user wording, account status, timezone, channel guide, page info / title marker, model rules. |
@@ -113,6 +117,27 @@ own search box (`type` with optional `submit`), open several recent notes, read
 bodies and comments, extract concrete price examples, note sample limits, cite
 notes actually seen, and stay read-only. `media_reach_page` works on the page in
 the background; no window focus, OS mouse or keyboard is involved.
+
+### Bilibili and Weibo `prepareForFind`
+
+Both channels reuse the same dedicated browser and the same model-driven
+handoff; only the site-specific login signal and page URL differ.
+
+1. **Bilibili** starts/reuses the visible browser, opens
+   `https://www.bilibili.com/`, and runs `BILI_STATUS_SCRIPT` in that page. The
+   script calls Bilibili's `/x/web-interface/nav` endpoint with the browser's
+   cookies and reads `code === 0 && data.isLogin`; it returns the public
+   `mid`/`uname` metadata only. Login opens `passport.bilibili.com/login`. On
+   missing login the handler throws `NEED_LOGIN` and marks the title
+   `DSH Media · 哔哩哔哩` only on success.
+2. **Weibo** uses the mobile web (`https://m.weibo.cn/`) because its
+   same-origin `/api/config` reliably exposes `data.login`, user id and
+   nickname. Login opens the passport URL from that config. The prepared title
+   marker is `DSH Media · 微博`.
+3. Both site checks persist only safe metadata via `store.update`, and both
+   throw `STATUS_CHECK_FAILED` when the page never becomes readable. Their
+   logout helpers call `clearSiteAndStop` with site-scoped domains/origins and
+   stop the shared dedicated browser only after verification.
 
 ### Web channel
 
@@ -182,15 +207,23 @@ use `media_reach_page` (not computer-use) for the page.
 
 ## Settings/account flows
 
-- Sign in: `POST /accounts/xiaohongshu/login` starts the dedicated Chrome/Edge
-  **visibly** on its dedicated profile and opens the explore page. The user scans
-  the QR code or uses the phone-code option themselves. While the browser is
-  open, the page polls `GET /accounts?live=1`; the host reads
-  `__INITIAL_STATE__.user.loggedIn`/Pinia `user` and stores only safe metadata
-  in `state.json`.
-- Logout: navigates to `about:blank`, expires/deletes all `*.xiaohongshu.com`
-  cookies, clears Xiaohongshu origin storage, retries (to beat a cookie race),
-  verifies none remain, stops the browser and resets state.
+- Sign in: `POST /accounts/<id>/login` starts the dedicated Chrome/Edge
+  **visibly** on its dedicated profile and opens that channel's own login page.
+  For Xiaohongshu the user reaches the explore page and signs in there; Bilibili
+  opens its passport login page; Weibo opens the passport flow returned by its
+  mobile config. While the browser is open, the page polls
+  `GET /accounts?live=1`. Each account channel reads its own site-specific
+  login signal and stores only safe metadata in `state.json`.
+- **Live polling is site-scoped.** The one shared page is inspected by an account
+  channel only when its host belongs to that channel; otherwise the channel
+  returns its cached view without navigating. This prevents polling after a
+  Bilibili or Weibo login click from navigating another channel's login page
+  away. Explicit Sign in / Check status / `/find` may navigate the shared page.
+- Logout: navigates to `about:blank`, expires/deletes only that site's cookie
+  domains, clears relevant origin storage, retries (to beat a cookie race),
+  verifies none remain, stops the browser and resets state. Xiaohongshu:
+  `*.xiaohongshu.com`; Bilibili: `*.bilibili.com`; Weibo: `*.weibo.com`,
+  `*.weibo.cn` and Sina SSO cookies.
 - The browser closes after 10 idle minutes (`idleMinutes`); the next account
   action, `/find`, or page tool action touches it.
 - Settings API routes (all loopback, same-origin guarded):
@@ -220,15 +253,16 @@ directory; an unrelated process on the port is never killed.
 
 ## Deliberate limits
 
-- The plugin does not script Xiaohongshu's search/read itself. What the model
+- The plugin does not script a channel's search/read itself. What the model
   sees and concludes depends on the live page, the platform's risk controls and
   its own reasoning. The guide asks it to state sample size and uncertainty.
-- Xiaohongshu blocked headless Chrome on the tested network, so a visible window
-  is used. The generic CDP tool does not bring it to the foreground and does not
-  use OS input; a screenshot is optional.
+- Account channels intentionally use the same visible dedicated browser;
+  Xiaohongshu blocked headless Chrome on the tested network. The generic CDP
+  tool does not bring it to the foreground and does not use OS input; a
+  screenshot is optional.
 - No keyword-search automation functions, comments API, or write actions exist
   in plugin code. No background polling, notifications or scheduled content
   lookups.
-- Live Xiaohongshu login depends on the user and platform anti-automation
-  behaviour; it is inherently fragile and needs re-verification when the site
-  changes.
+- Live account logins (all three channels) depend on the user and platform
+  anti-automation behaviour; page/API shapes are inherently fragile and need
+  re-verification when the sites change.

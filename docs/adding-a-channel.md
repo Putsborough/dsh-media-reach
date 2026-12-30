@@ -5,13 +5,14 @@
 
 - account status / login / logout operations;
 - optional `prepareForFind()` that puts a channel into a state the model can act
-  on (for Xiaohongshu: a signed-in page in the dedicated visible browser);
+  on (for an account channel: a signed-in page in the dedicated visible browser);
 - a natural-language `findGuide` with `updatedAt`, explaining how the model
   should work the channel (`media_reach_page` background CDP for a signed-in
   page, general web tools for Web, etc.).
 
 The model reads the guide and operates the page/tools itself. Adding a channel
-does not change the `/find` parser or the Settings UI.
+does not change the `/find` parser; the Settings page renders accounts from the
+account-view shape, with channel labels added to the dictionaries.
 
 ## 1. Create the channel module
 
@@ -90,11 +91,17 @@ Account views returned by `describe/login/logout/refresh` must be JSON-safe:
 - Use `browser.exclusive(async () => { ... })` for every page operation so the
   idle timer cannot close the page mid-operation.
 - Use `browser.startIfNeeded({ headless: false })` for a page the model must
-  operate with the page tool (visible because XHS blocks headless), `browser.navigate(url, { timeoutMs })`,
+  operate with the page tool (all account channels share the visible dedicated
+  browser), `browser.navigate(url, { timeoutMs })`,
   `browser.evaluate(script)`, `browser.cookies()`, `browser.touch()`.
+- Account channels share **one** browser page. `live()` is polled for every
+  account channel while the browser is open, so it must only inspect the
+  current page when its host belongs to your channel and must not navigate
+  away otherwise. Explicit `login` / `refresh` / `prepareForFind` may navigate.
 - Check abort signal (`signal.aborted`) before expensive steps.
 - `logout()` must clear **only your site's** cookies/origins and verify they are
-  gone. Never open or modify the user's everyday browser profile.
+  gone; `clearSiteAndStop` in `src/channels/account-utils.js` is the shared
+  implementation. Never open or modify the user's everyday browser profile.
 - Keep secrets out of `state.json`; store only non-secret public metadata via
   `store.update(id, patch)`.
 

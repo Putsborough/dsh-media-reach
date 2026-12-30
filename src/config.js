@@ -2,9 +2,10 @@
  * Defaults and defensive normalisation for plugin configuration.
  *
  * `/find` hands the prepared signed-in page to the current conversation model
- * and the model operates it with computer-use tools; there are no fixed
- * task-specific collector settings here. These settings cover the dedicated
- * browser and the small amount of time spent on the Xiaohongshu page.
+ * and the model operates it with the generic background page tool; there are
+ * no fixed task-specific collector settings here. The `xiaohongshu.*` timing
+ * keys are the shared, backwards-compatible page timings for all account
+ * channels (Xiaohongshu, Bilibili and Weibo).
  */
 export const DEFAULT_CONFIG = Object.freeze({
   browserPath: '',

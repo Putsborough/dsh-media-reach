@@ -107,11 +107,13 @@ browser to fake the rendered page.
 
 ## Verification notes (2026-12-30)
 
-- Unit/integration tests: 47 passing (`node --test 'tests/*.test.mjs'`), plus
+- Unit/integration tests: 53 passing (`node --test 'tests/*.test.mjs'`), plus
   `scripts/check-package.mjs`.
 - A clean temporary profile with a debug config patch logged
   `plugin activated (0.1.0)` with no stderr.
-  The authenticated accounts API returned both views; browser.running was false.
+  In an earlier run the authenticated accounts API returned the then-existing
+  views; the host integration test now asserts all four views (Xiaohongshu,
+  Bilibili, Weibo, Web) with browser.running false.
 - Earlier isolated UI runs (same client code) showed the settings nav + page
   and no console errors; `check status` / `login` started a visible dedicated
   Chrome on XHS's explore page and `logout` cleared cookies and stopped it.
