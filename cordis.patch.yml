@@ -1,0 +1,6 @@
+# dsh-media-reach bundle patch.
+# The Loader inserts this row in the active DSH profile. All runtime settings
+# have defaults in src/config.js; override them under `config:` if needed.
+- insert:
+    - id: media-reach
+      name: dsh-media-reach

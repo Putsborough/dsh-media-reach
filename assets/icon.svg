@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" role="img" aria-label="Media Reach">
+  <defs>
+    <linearGradient id="dshMediaReachGrad" x1="6" y1="5" x2="30" y2="31" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2f7df6"/>
+      <stop offset="1" stop-color="#13a89e"/>
+    </linearGradient>
+  </defs>
+  <g fill="none" stroke="url(#dshMediaReachGrad)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="15.4" cy="15.4" r="8.6"/>
+    <path d="M21.8 21.8 30 30"/>
+  </g>
+  <path d="M13.1 11.6c0-.6.65-1 1.18-.68l5.15 3.02c.52.3.52 1.05 0 1.35L14.3 18.3c-.53.31-1.18-.09-1.18-.68v-6.02Z" fill="url(#dshMediaReachGrad)"/>
+</svg>
